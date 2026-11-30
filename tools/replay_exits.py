@@ -65,7 +65,7 @@ def replay(row, bars):
     entry_d = date.fromisoformat(row["date"])
     for ts, b in bars.iterrows():
         d = ts.date()
-        if d <= entry_d:
+        if d < entry_d:   # live scoreboard processes the trade-date bar itself (date = day after signal)
             continue
         bar = {"high": float(b["High"]), "low": float(b["Low"]),
                "close": float(b["Close"]), "date": d.isoformat()}
