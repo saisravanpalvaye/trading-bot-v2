@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from sprt import SPRT, KILL, PASS, CONTINUE  # noqa: E402
 
-MU_GOOD, MU_BAD, SIGMA = 0.066, -0.10, 0.747
+MU_GOOD, MU_BAD, SIGMA = 0.054, -0.10, 0.747
 results = []
 
 

@@ -1,3 +1,5 @@
+> **Updated in Session 4:** H_good is now +0.054 R (backtest after exact costs from `costs.py`), and costs are exact per trade. Status: CONTINUE, LLR 1.25. See `reports/4/COSTS_TAX.md`.
+
 # Session 3: power analysis and the sequential test that replaces the 50–60 trade gate
 
 Date: 2026-11-30. Inputs: `backtest_tiered_20260422_1546.csv` (T10, 3,930 trades), `paper_trades.csv`, `reports/replay_exits_2026-11-30.csv`.

@@ -258,7 +258,8 @@ pnl, result, days_held, current_price, live_pnl
   2. Paper/real month = implementation check: replay_live_engine ≥ 90% picks reproduced, replay_exits ≥ 95% exits match
   3. SPRT kill switch (`python tools/sprt.py`) runs from the first trade. KILL → stop, no tweaks. PASS not required
   4. H_good is set from the Phase 5 after-cost edge; if that edge < +0.03 R, do not trade real money
-- SPRT status 2026-11-30: CONTINUE (LLR 1.30 of 2.25 to KILL, 106 trades, placeholder costs)
+- SPRT status 2026-11-30: CONTINUE (LLR 1.25 of 2.25 to KILL, 106 trades, exact costs.py charges, H_good +0.054 R)
+- Costs + tax: `costs.py` is the single source of truth (reports/4/COSTS_TAX.md). Re-verify rates each Budget; reconcile against the first Upstox contract note
 - Manual execution: Sravan allocates via Upstox, bot is signal engine + tracker
 
 ---
