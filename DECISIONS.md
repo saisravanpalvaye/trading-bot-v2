@@ -286,10 +286,16 @@ analyzer.py
 brain.py
 alert.py
 scoreboard.py
-backtest_tiered_hold.py      ← reference backtest
+backtest_tiered_hold.py      ← reference backtest (trial T10)
+verify_closed_trades.py      ← guard: closed trades are immutable
+ml_signal_filter.py          ← shadow mode; no model until retrained (logs p_win=0.5)
+intraday/                    ← ORB pipeline (rejected, PF 0.46 — infra kept)
 .github/workflows/bot.yml    ← ONLY this path (not bot.yml at root)
 DECISIONS.md
+TRIAL_LOG.md                 ← every variant ever tested; add a row BEFORE running a test
 requirements.txt
+archive/                     ← superseded backtests (T01–T09). Never run. Evidence only.
+docs/                        ← guide deck, phase 2 backlog
 signals.json                 ← auto-generated
 paper_trades.csv             ← auto-generated
 trade_log.csv                ← auto-generated
