@@ -251,8 +251,14 @@ pnl, result, days_held, current_price, live_pnl
 - Strategy: V6 N200c + Tiered Hold
 - Current open: IOC (BUY/8d), DABUR (BUY/8d), CIPLA (BUY/8d),
                RELIANCE (BUY/8d), LUPIN (WATCH/5d), HEROMOTOCO (BUY/8d)
-- Decision gate: after 30 closed trades, compare live WR to backtest 56.4%
-- If within 5% → consider going live with real money
+- ~~Decision gate: after 30 closed trades, compare live WR to backtest 56.4%~~ RETIRED 2026-11-30
+  (power 12–15% even if the backtest were true; see reports/3/POWER_SPRT.md)
+- Go-live rules (Session 3):
+  1. Edge evidence comes from history only: Phase 5 honest engine, costs + tax, sealed holdout, beats benchmark ETF
+  2. Paper/real month = implementation check: replay_live_engine ≥ 90% picks reproduced, replay_exits ≥ 95% exits match
+  3. SPRT kill switch (`python tools/sprt.py`) runs from the first trade. KILL → stop, no tweaks. PASS not required
+  4. H_good is set from the Phase 5 after-cost edge; if that edge < +0.03 R, do not trade real money
+- SPRT status 2026-11-30: CONTINUE (LLR 1.30 of 2.25 to KILL, 106 trades, placeholder costs)
 - Manual execution: Sravan allocates via Upstox, bot is signal engine + tracker
 
 ---
