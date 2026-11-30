@@ -259,6 +259,8 @@ pnl, result, days_held, current_price, live_pnl
   3. SPRT kill switch (`python tools/sprt.py`) runs from the first trade. KILL → stop, no tweaks. PASS not required
   4. H_good is set from the Phase 5 after-cost edge; if that edge < +0.03 R, do not trade real money
 - SPRT status 2026-11-30: CONTINUE (LLR 1.25 of 2.25 to KILL, 106 trades, exact costs.py charges, H_good +0.054 R)
+- Benchmark (Session 5, reports/5/BENCHMARK.md): Nifty200 Momentum 30 ETF buy & hold ≈ 18.5%/yr after costs + tax (10y);
+  swing bot backtest ≈ 6.2%/yr per rupee deployed. **The ETF wins.** Any new strategy must beat the ETF after costs + tax
 - Costs + tax: `costs.py` is the single source of truth (reports/4/COSTS_TAX.md). Re-verify rates each Budget; reconcile against the first Upstox contract note
 - Manual execution: Sravan allocates via Upstox, bot is signal engine + tracker
 
