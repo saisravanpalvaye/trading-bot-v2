@@ -167,6 +167,18 @@ pnl, result, days_held, current_price, live_pnl
 - current_price and live_pnl updated by scoreboard daily
 - Closed trades also written to trade_log.csv
 
+### Source of truth (Session 2b, 2026-11-30)
+
+- `paper_trades.csv` is the ONLY source of truth. `trade_log.csv` is derived:
+  scoreboard rewrites it in full from closed rows every run (no appends → no duplicates).
+- Rows with a non-finite pnl are never written to trade_log (NaN disabled the monthly floor).
+- Holding days are counted to the **price bar's date**, never the clock (scoreboard runs 5–12 h late).
+- Empty/NaN price bars are dropped; a trade is never closed on a non-finite price.
+- Audited one-time repair: PT-071, 087, 090, 097, 102, 104, 105 (closed with NaN) were
+  re-derived with `tools/replay_exits.py` (live exit logic, raw daily bars).
+- `tools/replay_exits.py` re-runs every closed trade through the live exit logic; its report in
+  `reports/` is the measurement dataset. Recorded rows that differ are flagged there, not rewritten.
+
 ---
 
 ## BUGS FIXED IN V6 REBUILD (2026-04-17)
