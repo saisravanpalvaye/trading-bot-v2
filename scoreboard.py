@@ -9,6 +9,7 @@ Fixed in V6 rebuild:
   trade_log.csv: writes all closed trades (enables monthly floor + consec checks)
 """
 import csv
+import math
 import os
 import sys
 from datetime import datetime, timezone, timedelta, date
@@ -104,38 +105,29 @@ def _save_all_trades(trades, paper_trades_path=None):
         writer.writerows(trades)
 
 
-def _append_trade_log(closed_trade, trade_log_path=None):
+def rebuild_trade_log(all_rows, trade_log_path=None):
     """
-    Append one closed trade to trade_log.csv.
-    Creates file and header if it doesn't exist yet.
-    This enables brain.py's monthly floor and consecutive loss checks.
+    2b fix: trade_log.csv is DERIVED from paper_trades.csv (the single source of
+    truth). Rewritten in full every run from closed rows, so a re-run can never
+    append duplicates (23 duplicate IDs existed before this fix).
+    Rows with a non-finite pnl are excluded (a NaN pnl disabled the monthly floor).
     """
-    path   = trade_log_path or TRADE_LOG_FILE
-    exists = os.path.exists(path)
-    with open(path, "a", newline="") as f:
-        writer = csv.DictWriter(
-            f, fieldnames=TRADE_LOG_FIELDS, extrasaction="ignore"
-        )
-        if not exists:
-            writer.writeheader()
-        writer.writerow({
-            "id":          closed_trade.get("id", ""),
-            "date":        closed_trade.get("date", ""),
-            "ticker":      closed_trade.get("ticker", ""),
-            "setup_type":  closed_trade.get("setup_type", ""),
-            "conf_label":  closed_trade.get("conf_label", ""),
-            "entry":       closed_trade.get("entry", ""),
-            "exit_date":   closed_trade.get("exit_date", ""),
-            "exit_price":  closed_trade.get("exit_price", ""),
-            "exit_reason": closed_trade.get("exit_reason", ""),
-            "sl":          closed_trade.get("sl", ""),
-            "target":      closed_trade.get("target", ""),
-            "qty":         closed_trade.get("qty", ""),
-            "capital":     closed_trade.get("capital", ""),
-            "pnl":         closed_trade.get("pnl", ""),
-            "result":      closed_trade.get("result", ""),
-            "days_held":   closed_trade.get("days_held", ""),
-        })
+    path = trade_log_path or TRADE_LOG_FILE
+    closed = []
+    for r in all_rows:
+        if str(r.get("status", "")).lower() != "closed":
+            continue
+        try:
+            if not math.isfinite(float(r.get("pnl", ""))):
+                continue
+        except (TypeError, ValueError):
+            continue
+        closed.append(r)
+    closed.sort(key=lambda r: (r.get("exit_date", ""), r.get("id", "")))
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=TRADE_LOG_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(closed)
 
 
 # ── Trading day counter ────────────────────────────────────
@@ -170,6 +162,11 @@ def _fetch_price(ticker):
             return None
         if isinstance(raw.columns, pd.MultiIndex):
             raw.columns = raw.columns.get_level_values(0)
+        # 2b fix: yfinance often returns an empty (NaN) row for the current day.
+        # Taking it closed 7 trades with exit_price=NaN, pnl=NaN, result=LOSS.
+        raw = raw.dropna(subset=["High", "Low", "Close"])
+        if len(raw) == 0:
+            return None
         row = raw.iloc[-1]
         return {
             "high":  float(row["High"]),
@@ -199,6 +196,9 @@ def is_valid_price_bar(bar):
         low   = float(bar["low"])
         close = float(bar["close"])
         high  = float(bar["high"])
+        if not all(math.isfinite(v) and v > 0 for v in (low, close, high)):
+            print(f"  [BAD DATA] Non-finite bar high={high} close={close} low={low} — skipping")
+            return False
         # Basic structure: high >= close >= low
         if high < close or close < low:
             print(f"  [BAD DATA] Invalid bar structure: "
@@ -378,6 +378,7 @@ def monitor_and_close(paper_trades_path=None, trade_log_path=None):
     if not open_trades:
         print("  No open paper trades.")
         _save_all_trades(all_rows, path)
+        rebuild_trade_log(all_rows, trade_log_path)
         return [], all_rows
 
     print(f"  Checking {len(open_trades)} open trades...")
@@ -407,13 +408,22 @@ def monitor_and_close(paper_trades_path=None, trade_log_path=None):
         except Exception:
             pass
 
-        exit_reason = process_trade(trade, price, path, today)
+        # 2b fix: never act on a non-finite bar (SL/target/day-cap all skipped)
+        if not all(math.isfinite(float(price.get(k, "nan"))) for k in ("high", "low", "close")):
+            print(f"  {ticker} non-finite price bar — skipping")
+            continue
+
+        # 2b fix: count holding days up to the BAR's date, not the clock.
+        # The scoreboard runs 5-12h late (often after midnight IST); using the clock
+        # made trades exit a day early (7 days instead of 8) at the previous close.
+        bar_date = date.fromisoformat(price["date"])
+        exit_reason = process_trade(trade, price, path, bar_date)
 
         if exit_reason:
             closed_today.append(trade)
-            _append_trade_log(trade, trade_log_path)
 
     _save_all_trades(all_rows, path)
+    rebuild_trade_log(all_rows, trade_log_path)
     return closed_today, all_rows
 
 
