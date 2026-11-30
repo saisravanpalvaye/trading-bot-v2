@@ -3,3 +3,5 @@
 intraday/logs/
 intraday/decisions.csv
 intraday/candidates.json
+__pycache__/
+*.pyc
